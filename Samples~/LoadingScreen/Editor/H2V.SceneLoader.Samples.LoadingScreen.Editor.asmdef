@@ -1,0 +1,18 @@
+{
+    "name": "H2V.SceneLoader.Samples.LoadingScreen.Editor",
+    "rootNamespace": "H2V.SceneLoader.Samples.LoadingScreen.Editor",
+    "references": [
+        "GUID:201e86ec2a123f748993f80c35008d89"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

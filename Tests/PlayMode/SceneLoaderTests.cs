@@ -6,8 +6,6 @@ using H2V.SceneLoader.Editor;
 using H2V.SceneLoader.ScriptableObjects;
 using H2V.SceneLoader.ScriptableObjects.Events;
 using NUnit.Framework;
-using UnityEditor;
-using UnityEditor.AddressableAssets;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
@@ -18,7 +16,7 @@ namespace H2V.SceneLoader.Tests
     [TestFixture, Category("Integration Tests")]
     public class SceneLoaderTests
     {
-        private const string ASSET_FOLDER_PATH = "Packages/h2v.scene-loader";
+        private const string ASSET_FOLDER_PATH = SceneTestHelper.ASSET_FOLDER_PATH;
         private const string SCENE_MANAGER_SO = "SceneManagerSO";
         private const string COLD_BOOT_PREFAB = "ColdBoot";
         private const string SCENE_LOADED_EVENT = "SceneLoadedEvent";
@@ -43,7 +41,6 @@ namespace H2V.SceneLoader.Tests
         private SceneSO _thirdDependentSceneSO;
         private SceneSO _sceneManagerSO;
         private GameObject _coldBootObject;
-        private string _firstSceneSOPath = $"{ASSET_FOLDER_PATH}/FirstSceneSO.asset";
 
         private bool _isSceneLoaded;
 
@@ -57,24 +54,31 @@ namespace H2V.SceneLoader.Tests
             _sceneLoadedEvent = AssetFinder.FindAssetWithNameInPath<VoidEventChannelSO>(
                 SCENE_LOADED_EVENT, ASSET_FOLDER_PATH);
 
-            _firstDependentSceneSO = SceneTestHelper.InitSceneSO(FIRST_DEPENDENT_SCENE_GUID);
-            _secondDependentSceneSO = SceneTestHelper.InitSceneSO(SECOND_DEPENDENT_SCENE_GUID);
-            _thirdDependentSceneSO = SceneTestHelper.InitSceneSO(THIRD_DEPENDENT_SCENE_GUID);
+            _firstDependentSceneSO = SceneTestHelper.CreateSceneSOAsset("FirstDependentSceneSO", FIRST_DEPENDENT_SCENE_GUID);
+            _secondDependentSceneSO = SceneTestHelper.CreateSceneSOAsset("SecondDependentSceneSO", SECOND_DEPENDENT_SCENE_GUID);
+            _thirdDependentSceneSO = SceneTestHelper.CreateSceneSOAsset("ThirdDependentSceneSO", THIRD_DEPENDENT_SCENE_GUID);
 
-            _firstSceneSO = SceneTestHelper.InitAndCreateSceneSOAsset(FIRST_SCENE_GUID, _firstSceneSOPath, true,
-                new[] {_firstDependentSceneSO});
-            _linearSceneSO = SceneTestHelper.InitSceneSO(LINEAR_SCENE_GUID, new[] {_secondDependentSceneSO, _thirdDependentSceneSO});
-            _additiveSceneSO = SceneTestHelper.InitSceneSO(ADDITIVE_SCENE_GUID, new[] {_firstDependentSceneSO, _thirdDependentSceneSO});
+            _firstSceneSO = SceneTestHelper.CreateSceneSOAsset("FirstSceneSO", FIRST_SCENE_GUID,
+                _firstDependentSceneSO);
+            _linearSceneSO = SceneTestHelper.CreateSceneSOAsset("LinearSceneSO", LINEAR_SCENE_GUID,
+                _secondDependentSceneSO, _thirdDependentSceneSO);
+            _additiveSceneSO = SceneTestHelper.CreateSceneSOAsset("AdditiveSceneSO", ADDITIVE_SCENE_GUID,
+                _firstDependentSceneSO, _thirdDependentSceneSO);
 
             _sceneManagerSO = AssetFinder.FindAssetWithNameInPath<SceneManagerSO>(
                 SCENE_MANAGER_SO, ASSET_FOLDER_PATH);
             _coldBootObject = AssetFinder.FindAssetWithNameInPath<GameObject>(
                 COLD_BOOT_PREFAB, ASSET_FOLDER_PATH);
         }
-        
+
         private void OnSceneLoaded()
         {
             _isSceneLoaded = true;
+        }
+
+        private IEnumerator WaitForSceneLoaded()
+        {
+            yield return SceneTestHelper.WaitUntil(() => _isSceneLoaded, "scene loaded event");
         }
 
         [Test]
@@ -105,7 +109,7 @@ namespace H2V.SceneLoader.Tests
             _sceneLoadedEvent.EventRaised += OnSceneLoaded;
             _linearLoadSceneEvent.RaiseEvent(_firstSceneSO);
 
-            yield return new WaitUntil(() => _isSceneLoaded);
+            yield return WaitForSceneLoaded();
 
             AssertSceneLoadedProperly(_firstSceneSO, FIRST_SCENE_GUID);
         }
@@ -119,7 +123,7 @@ namespace H2V.SceneLoader.Tests
             _sceneLoadedEvent.EventRaised += OnSceneLoaded;
             _additiveLoadSceneEvent.RaiseEvent(_firstSceneSO);
 
-            yield return new WaitUntil(() => _isSceneLoaded);
+            yield return WaitForSceneLoaded();
 
             AssertSceneLoadedProperly(_firstSceneSO, FIRST_SCENE_GUID);
         }
@@ -144,7 +148,7 @@ namespace H2V.SceneLoader.Tests
             GameObject.Instantiate(_coldBootObject);
 
             _sceneLoadedEvent.EventRaised += OnSceneLoaded;
-            yield return new WaitUntil(() => _isSceneLoaded);
+            yield return WaitForSceneLoaded();
             AssertSceneLoadedProperly(_firstSceneSO, FIRST_SCENE_GUID);
         }
 
@@ -156,7 +160,7 @@ namespace H2V.SceneLoader.Tests
             _isSceneLoaded = false;
             _linearLoadSceneEvent.RaiseEvent(_linearSceneSO);
 
-            yield return new WaitUntil(() => _isSceneLoaded);
+            yield return WaitForSceneLoaded();
             AssertSceneLoadedProperly(_linearSceneSO, LINEAR_SCENE_GUID);
             AssertSceneNotLoaded(_firstSceneSO);
             AssertSceneNotLoaded(_firstDependentSceneSO);
@@ -170,7 +174,7 @@ namespace H2V.SceneLoader.Tests
             _isSceneLoaded = false;
             _additiveLoadSceneEvent.RaiseEvent(_additiveSceneSO);
 
-            yield return new WaitUntil(() => _isSceneLoaded);
+            yield return WaitForSceneLoaded();
             AssertSceneLoadedProperly(_firstSceneSO, FIRST_SCENE_GUID);
             AssertSceneLoadedProperly(_additiveSceneSO, ADDITIVE_SCENE_GUID);
         }
@@ -183,7 +187,7 @@ namespace H2V.SceneLoader.Tests
             _isSceneLoaded = false;
             _linearLoadSceneEvent.RaiseEvent(_linearSceneSO);
 
-            yield return new WaitUntil(() => _isSceneLoaded);
+            yield return WaitForSceneLoaded();
             AssertSceneLoadedProperly(_linearSceneSO, LINEAR_SCENE_GUID);
             AssertSceneNotLoaded(_firstSceneSO);
             AssertSceneNotLoaded(_additiveSceneSO);
@@ -202,10 +206,9 @@ namespace H2V.SceneLoader.Tests
         {
             var coldBoot = _coldBootObject.GetComponent<ColdBoot>();
             coldBoot.SetPrivateProperty("_thisSceneSO", null);
-            AssetDatabase.DeleteAsset(_firstSceneSOPath);
 
-            var settings = AddressableAssetSettingsDefaultObject.Settings;
-            settings.RemoveGroup(settings.FindGroup(SceneTestHelper.TEST_GROUP));
+            SceneTestHelper.DeleteTempAssets();
+            SceneTestHelper.RemoveTestGroup();
             _sceneManagerSO.SceneReference.ReleaseAsset();
         }
     }

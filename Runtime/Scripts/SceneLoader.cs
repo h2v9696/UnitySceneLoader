@@ -1,13 +1,13 @@
 using System.Collections.Generic;
+using System.Linq;
 using H2V.ExtensionsCore.Events.ScriptableObjects;
 using H2V.SceneLoader.ScriptableObjects;
 using H2V.SceneLoader.ScriptableObjects.Events;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
-using UnityEngine.AddressableAssets;
-using System.Linq;
 
 namespace H2V.SceneLoader
 {
@@ -24,8 +24,19 @@ namespace H2V.SceneLoader
         [Header("Raise")]
         [SerializeField] private VoidEventChannelSO _sceneLoadedEventChannel;
 
-        private List<SceneSO> _loadedScenes = new();
-        
+        [Tooltip("Optional. Raised with the requested scene as soon as a load request starts, " +
+                 "before the loading scene loads and before previous scenes unload.")]
+        [SerializeField] private SceneEventChannelSO _sceneLoadStartedEventChannel;
+
+        [Tooltip("Optional. Raised with 0..1 while the requested scene and its dependent scenes load; " +
+                 "ends with 1 right before the scene loaded event.")]
+        [SerializeField] private FloatEventChannelSO _sceneLoadProgressEventChannel;
+
+        private readonly List<SceneSO> _loadedScenes = new();
+        private int _progressTotal;
+        private int _progressDone;
+        private float _lastProgress;
+
         private void OnEnable()
         {
             _linearLoadSceneEvent.EventRaised += LinearLoadSceneRequested;
@@ -44,10 +55,7 @@ namespace H2V.SceneLoader
 
         private void LoadAllScenesRequested(SceneSO sceneSO)
         {
-            LoadScene(sceneSO).ContinueWith(scene =>
-            {
-                OnSceneLoaded(sceneSO, scene);
-            }).Forget();
+            LoadWithLoadingScene(sceneSO, false).Forget();
         }
 
         private void UnloadPreviousScenesRequested(SceneSO sceneSO)
@@ -57,40 +65,72 @@ namespace H2V.SceneLoader
 
         private void LinearLoadSceneRequested(SceneSO sceneSO)
         {
-            UnloadThenLoadAllScenes(sceneSO).Forget();
+            LoadWithLoadingScene(sceneSO, true).Forget();
         }
 
         private void AdditiveLoadSceneRequested(SceneSO sceneSO)
         {
-            LoadAllScenes(sceneSO).Forget();
+            LoadWithLoadingScene(sceneSO, false).Forget();
         }
 
-        private async UniTask UnloadThenLoadAllScenes(SceneSO mainScene)
+        private async UniTask LoadWithLoadingScene(SceneSO mainScene, bool unloadPrevious)
         {
-            await UnloadPreviousScenes(mainScene);
+            if (_sceneLoadStartedEventChannel != null) _sceneLoadStartedEventChannel.RaiseEvent(mainScene);
+
+            // Shown before the previous scenes unload so the screen is never empty. It is not tracked in
+            // _loadedScenes: its LoadingSceneBehaviour unloads it once the scene loaded event fires.
+            if (mainScene.LoadingScene != null)
+            {
+                await LoadScene(mainScene.LoadingScene, false);
+            }
+
+            if (unloadPrevious)
+            {
+                await UnloadPreviousScenes(mainScene);
+            }
+
             await LoadAllScenes(mainScene);
         }
 
         private async UniTask LoadAllScenes(SceneSO mainScene)
         {
-            var scene = await LoadScene(mainScene);
+            BeginProgress(mainScene);
+            var scene = await LoadScene(mainScene, true);
             OnSceneLoaded(mainScene, scene);
         }
 
-        private async UniTask<Scene> LoadScene(SceneSO sceneSO)
+        private async UniTask<Scene> LoadScene(SceneSO sceneSO, bool isReportingProgress)
         {
             foreach (var dependentSceneSO in sceneSO.DependentScenes)
             {
-                await LoadScene(dependentSceneSO);
+                await LoadScene(dependentSceneSO, isReportingProgress);
             }
 
-            return await sceneSO.SceneReference.TryLoadScene(LoadSceneMode.Additive);
+            var load = sceneSO.SceneReference.TryLoadScene(LoadSceneMode.Additive);
+            if (isReportingProgress)
+            {
+                while (load.Status == UniTaskStatus.Pending)
+                {
+                    ReportProgress(sceneSO.SceneReference.OperationHandle);
+                    await UniTask.Yield();
+                }
+            }
+
+            var scene = await load;
+            if (isReportingProgress)
+            {
+                _progressDone++;
+                RaiseProgress((float) _progressDone / _progressTotal);
+            }
+
+            return scene;
         }
 
         private void OnSceneLoaded(SceneSO sceneSO, Scene scene)
         {
             _loadedScenes.Add(sceneSO);
             SceneManager.SetActiveScene(scene);
+            RaiseProgress(1f);
             _sceneLoadedEventChannel.RaiseEvent();
         }
 
@@ -113,6 +153,42 @@ namespace H2V.SceneLoader
 
             _loadedScenes.RemoveAll(scene => markRemoveScenes.Contains(scene));
             markRemoveScenes.Clear();
+        }
+
+        private void BeginProgress(SceneSO mainScene)
+        {
+            _progressTotal = CountScenes(mainScene);
+            _progressDone = 0;
+            _lastProgress = -1f;
+            RaiseProgress(0f);
+        }
+
+        private static int CountScenes(SceneSO sceneSO)
+        {
+            var count = 1;
+            foreach (var dependentSceneSO in sceneSO.DependentScenes)
+            {
+                count += CountScenes(dependentSceneSO);
+            }
+
+            return count;
+        }
+
+        private void ReportProgress(AsyncOperationHandle<SceneInstance> handle)
+        {
+            var current = handle.IsValid() ? handle.PercentComplete : 0f;
+            RaiseProgress((_progressDone + current) / _progressTotal);
+        }
+
+        // Scenes already loaded finish at once, and PercentComplete may step back between
+        // operations, so only increases are raised.
+        private void RaiseProgress(float progress)
+        {
+            progress = Mathf.Clamp01(progress);
+            if (progress <= _lastProgress) return;
+
+            _lastProgress = progress;
+            if (_sceneLoadProgressEventChannel != null) _sceneLoadProgressEventChannel.RaiseEvent(progress);
         }
     }
 }

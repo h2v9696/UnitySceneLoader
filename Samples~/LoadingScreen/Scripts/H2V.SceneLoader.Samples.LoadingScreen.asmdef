@@ -1,0 +1,19 @@
+{
+    "name": "H2V.SceneLoader.Samples.LoadingScreen",
+    "rootNamespace": "H2V.SceneLoader.Samples.LoadingScreen",
+    "references": [
+        "GUID:9e592019a9d0c9446b9d755597f2752a",
+        "GUID:2f65b432db5d25c43977927c2ba8960e",
+        "GUID:f51ebe6a0ceec4240a699833d6309b23",
+        "GUID:2bafac87e7f4b9b418d9448d219b01ab"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -44,8 +44,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5023c02b381c3e5438c7363c583359f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _managerSceneSO: {fileID: 11400000, guid: 543d81face02e534da2f0316b4ba7752, type: 2}
-  _firstSceneSO: {fileID: 0}
+  _managerSceneSOReference:
+    m_AssetGUID: 543d81face02e534da2f0316b4ba7752
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 0
+  _firstSceneSOReference:
+    m_AssetGUID: 
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 0
   _linearLoadSceneEventChannelSO:
     m_AssetGUID: 777b5e4edf1e9fc4cb9bfe7f0cbe6153
     m_SubObjectName: 

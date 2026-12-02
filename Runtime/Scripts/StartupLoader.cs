@@ -32,7 +32,7 @@ namespace H2V.SceneLoader
             var firstScene = await _firstSceneSOReference.TryLoadAsset();
             await managerSceneSO.SceneReference.TryLoadScene(LoadSceneMode.Additive);
             loadSceneEvent.RaiseEvent(firstScene);
-            await SceneManager.UnloadSceneAsync(0);
+            await SceneManager.UnloadSceneAsync(gameObject.scene);
         }
     }
 }

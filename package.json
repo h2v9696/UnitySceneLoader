@@ -9,5 +9,12 @@
     "com.unity.addressables": "1.21.19",
     "com.cysharp.unitask": "2.5.0",
     "com.h2v.extensions-core": "0.0.1"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Loading Screen",
+      "description": "Home and Stage scenes that switch through a loading scene with a progress bar (SceneSO.LoadingScene, load progress event, custom LoadingSceneBehaviour). After importing, run Tools > H2V > Scene Loader > Set Up Loading Screen Sample, open SampleHome and press Play. Uses uGUI.",
+      "path": "Samples~/LoadingScreen"
+    }
+  ]
 }

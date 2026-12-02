@@ -159,6 +159,10 @@ MonoBehaviour:
     type: 2}
   _sceneLoadedEventChannel: {fileID: 11400000, guid: 27cd32bed5255924c843f4c8fb695df3,
     type: 2}
+  _sceneLoadStartedEventChannel: {fileID: 11400000, guid: af009205e462c45f08e7c4e9924fd44d,
+    type: 2}
+  _sceneLoadProgressEventChannel: {fileID: 11400000, guid: eb1cc459629034e7997dd11e6bcf15d7,
+    type: 2}
 --- !u!4 &888154401
 Transform:
   m_ObjectHideFlags: 0
